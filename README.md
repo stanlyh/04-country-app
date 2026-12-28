@@ -2,6 +2,16 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.2.6.
 
+## Clave de la API
+
+La app usa [REST Countries v5](https://restcountries.com/docs/countries), que requiere una clave gratuita:
+
+1. Crea una cuenta en <https://restcountries.com/sign-up>.
+2. En [API Keys](https://restcountries.com/api-keys), añade `localhost` a los orígenes permitidos de la clave.
+3. Copia `src/environments/environment.example.ts` como `src/environments/environment.ts` y pon ahí tu clave.
+
+`environment.ts` está ignorado por git, pero la clave viaja en el JavaScript compilado: limita sus orígenes permitidos.
+
 ## Development server
 
 To start a local development server, run:

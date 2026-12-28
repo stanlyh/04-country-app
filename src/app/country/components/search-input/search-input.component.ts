@@ -1,8 +1,9 @@
-import { Component, effect, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, effect, input, linkedSignal, output, signal, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'country-search-input',
   imports: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './search-input.component.html',
 })
 export class SearchInputComponent {

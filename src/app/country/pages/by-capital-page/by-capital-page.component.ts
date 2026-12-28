@@ -1,4 +1,4 @@
-import { Component, inject, linkedSignal, resource, signal } from '@angular/core';
+import { Component, inject, linkedSignal, resource, signal, ChangeDetectionStrategy } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom, of } from 'rxjs';
@@ -10,6 +10,7 @@ import { Country } from '../../interfaces/country.interface';
 @Component({
   selector: 'app-by-capital-page',
   imports: [SearchInputComponent, CountryListComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './by-capital-page.component.html',
 })
 export class ByCapitalPageComponent {
@@ -24,30 +25,30 @@ export class ByCapitalPageComponent {
   query = linkedSignal(() => this.queryParam);
 
   countryResource = rxResource({
-    request: () => ({ query: this.query() }),
-    loader: ({ request }) => {
-      if ( !request.query ) return of([]);
+    params: () => ({ query: this.query() }),
+    stream: ({ params }) => {
+      if ( !params.query ) return of([]);
 
       this.router.navigate(['/country/by-capital'], {
         queryParams: {
-          query: request.query,
+          query: params.query,
           //hola: 'celeste',
           //saludos: 'Zuly'
         }
       });
 
-      return this.countryService.searchByCapital(request.query);
+      return this.countryService.searchByCapital(params.query);
     },
   });
 
   //Codigo con uso de promesas
 /*   countryResource = resource({
-    request: () => ({ query: this.query() }),
-    loader: async({ request }) => {
-      if ( !request.query ) return [];
+    params: () => ({ query: this.query() }),
+    loader: async({ params }) => {
+      if ( !params.query ) return [];
 
       return await firstValueFrom(
-        this.countryService.searchByCapital(request.query)
+        this.countryService.searchByCapital(params.query)
       );
     }
   }); */

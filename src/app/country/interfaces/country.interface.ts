@@ -1,6 +1,3 @@
-import { Flags, Name } from './rest-countries.interfaces';
-
-
 export interface Country {
     cca2: string;
     flag: string;

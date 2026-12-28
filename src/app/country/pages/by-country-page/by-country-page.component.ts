@@ -1,4 +1,4 @@
-import { Component, inject, linkedSignal, resource, signal } from '@angular/core';
+import { Component, inject, linkedSignal, resource, signal, ChangeDetectionStrategy } from '@angular/core';
 import { SearchInputComponent } from "../../components/search-input/search-input.component";
 import { CountryListComponent } from "../../components/country-list/country-list.component";
 import { firstValueFrom, of } from 'rxjs';
@@ -9,6 +9,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 @Component({
   selector: 'app-by-country-page',
   imports: [SearchInputComponent, CountryListComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './by-country-page.component.html',
 })
 export class ByCountryPageComponent {
@@ -23,17 +24,17 @@ export class ByCountryPageComponent {
   query = linkedSignal(() => this.queryParam);
 
   countryResource = rxResource({
-    request: () => ({ query: this.query() }),
-    loader: ({ request }) => {
-      if ( !request.query ) return of([]);
+    params: () => ({ query: this.query() }),
+    stream: ({ params }) => {
+      if ( !params.query ) return of([]);
 
       this.router.navigate(['/country/by-country'], {
         queryParams: {
-          query: request.query,
+          query: params.query,
         }
       });
 
-      return this.countryService.searchByCountry(request.query);
+      return this.countryService.searchByCountry(params.query);
     },
   });
 

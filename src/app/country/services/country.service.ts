@@ -1,13 +1,29 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 
-import { RESTCountry } from '../interfaces/rest-countries.interfaces';
+import { environment } from '../../../environments/environment';
+import { RESTCountriesResponse } from '../interfaces/rest-countries.interfaces';
 import { map, Observable, catchError, throwError, delay, of, tap } from 'rxjs';
 import type { Country } from '../interfaces/country.interface';
 import { CountryMapper } from '../mappers/country.mappers';
 import { Region } from '../interfaces/region.type';
 
-const API_URL = 'https://restcountries.com/v3.1';
+const API_URL = 'https://api.restcountries.com/countries/v5';
+
+// Máximo de resultados por petición en el plan gratuito
+const MAX_RESULTS = 100;
+
+const RESPONSE_FIELDS = [
+  'names.common',
+  'names.translations.spa',
+  'codes.alpha_2',
+  'capitals',
+  'flag.emoji',
+  'flag.url_svg',
+  'population',
+  'region',
+  'subregion',
+].join(',');
 
 @Injectable({
   providedIn: 'root'
@@ -18,6 +34,17 @@ export class CountryService {
   private queryCacheCapital = new Map<string, Country[]>();
   private queryCacheCountry = new Map<string, Country[]>();
   private queryCacheRegion = new Map<Region, Country[]>();
+
+  private getCountries( path: string, params: Record<string, string> = {} ): Observable<Country[]> {
+    return this.http
+      .get<RESTCountriesResponse>(`${API_URL}/${path}`, {
+        headers: { Authorization: `Bearer ${environment.restCountriesApiKey}` },
+        params: { ...params, limit: MAX_RESULTS, response_fields: RESPONSE_FIELDS },
+      })
+      .pipe(
+        map(({ data }) => CountryMapper.mapRestCountryArrayToCountryArray(data.objects)),
+      );
+  }
 
   searchByCapital( query: string ): Observable<Country[]> {
     query = query.toLowerCase();
@@ -31,10 +58,8 @@ export class CountryService {
 
     console.log(`Llegando al servidor por ${query}`);
 
-    return this.http
-      .get<RESTCountry[]>(`${API_URL}/capital/${query}`)
+    return this.getCountries('capitals', { q: query })
       .pipe(
-        map((resp) => CountryMapper.mapRestCountryArrayToCountryArray(resp)),
         tap((countries) => this.queryCacheCapital.set(query, countries)),
         catchError(error => {
           console.log('Error fetching ', error);
@@ -45,7 +70,6 @@ export class CountryService {
     }
 
     searchByCountry( query: string ) {
-      const url = `${API_URL}/name/${query}`;
       query = query.toLowerCase();
 
       if ( this.queryCacheCountry.has(query) ) {
@@ -54,10 +78,8 @@ export class CountryService {
 
       console.log(`Llegando al servidor por ${query}`);
 
-      return this.http
-        .get<RESTCountry[]>(url)
+      return this.getCountries('name', { q: query })
         .pipe(
-          map((resp) => CountryMapper.mapRestCountryArrayToCountryArray(resp)),
           tap((countries) => this.queryCacheCountry.set(query, countries)),
           delay(1500),
           catchError(error => {
@@ -69,18 +91,14 @@ export class CountryService {
     }
 
     searchByRegion( region: Region ) {
-      const url = `${API_URL}/region/${region}`;
-
-      if ( this.queryCacheCountry.has(region) ) {
-        return of( this.queryCacheCountry.get(region) ?? [] );
+      if ( this.queryCacheRegion.has(region) ) {
+        return of( this.queryCacheRegion.get(region) ?? [] );
       }
 
       console.log(`Llegando al servidor por ${region}`);
 
-      return this.http
-        .get<RESTCountry[]>(url)
+      return this.getCountries(`region/${region}`)
         .pipe(
-          map((resp) => CountryMapper.mapRestCountryArrayToCountryArray(resp)),
           tap((countries) => this.queryCacheRegion.set(region, countries)),
           catchError(error => {
             console.log('Error fetching ', error);
@@ -90,13 +108,14 @@ export class CountryService {
         );
     }
     searchCountryyAlphaCode( code: string ) {
-      const url = `${API_URL}/alpha/${code}`;
-
-      return this.http
-        .get<RESTCountry[]>(url)
+      return this.getCountries(`codes.alpha_2/${encodeURIComponent(code)}`)
         .pipe(
-          map((resp) => CountryMapper.mapRestCountryArrayToCountryArray(resp)),
-          map(countries => countries.at(0)),
+          map(countries => {
+            const country = countries.at(0);
+            // La v5 responde 200 con una lista vacía si el código no existe
+            if ( !country ) throw new Error('País no encontrado');
+            return country;
+          }),
           catchError(error => {
             console.log('Error fetching ', error);
 

@@ -1,4 +1,4 @@
-import { Component, inject, linkedSignal, signal } from '@angular/core';
+import { Component, inject, linkedSignal, signal, ChangeDetectionStrategy } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
 
@@ -25,6 +25,7 @@ function validateQueyParam( queryParam: string ): Region {
 @Component({
   selector: 'app-by-region-page',
   imports: [CountryListComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './by-region-page.component.html',
 })
 export class ByRegionPageComponent {
@@ -48,17 +49,17 @@ export class ByRegionPageComponent {
   selectedRegion = linkedSignal<Region>(() => validateQueyParam(this.queryParam));
 
     countryResource = rxResource({
-    request: () => ({ region: this.selectedRegion() }),
-    loader: ({ request }) => {
-      if ( !request.region ) return of([]);
+    params: () => ({ region: this.selectedRegion() }),
+    stream: ({ params }) => {
+      if ( !params.region ) return of([]);
 
       this.router.navigate(['/country/by-region'], {
         queryParams: {
-          region: request.region,
+          region: params.region,
         }
       });
 
-      return this.countryService.searchByRegion(request.region);
+      return this.countryService.searchByRegion(params.region);
     },
   });
 

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { CountryService } from '../../services/country.service';
@@ -8,6 +8,7 @@ import { CountryInformationComponent } from "./country-information/country-infor
 @Component({
   selector: 'app-country-page',
   imports: [NotFoundComponent, CountryInformationComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './country-page.component.html',
 })
 export class CountryPageComponent {
@@ -16,9 +17,9 @@ export class CountryPageComponent {
   countryService = inject(CountryService);
 
   countryResource = rxResource({
-    request: () => ({ code: this.countryCode }),
-    loader: ({ request }) => {
-      return this.countryService.searchCountryyAlphaCode(request.code);
+    params: () => ({ code: this.countryCode }),
+    stream: ({ params }) => {
+      return this.countryService.searchCountryyAlphaCode(params.code);
     },
   });
 
